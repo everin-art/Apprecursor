@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Predicación</title>
+<style>
+:root{
+  --bg:#000;
+  --card:#0b0b0b;
+  --gold:#d4af37;
+  --muted:#9a9a9a;
+}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto}
+body{margin:0;background:var(--bg);color:#fff}
+.container{max-width:520px;margin:auto;padding:16px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 0 0 1px #111}
+h1{font-size:1.2rem;margin:0 0 8px;color:var(--gold)}
+label{display:block;margin-top:10px;color:#ddd;font-size:.9rem}
+input,textarea,button{
+  width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #222;
+  background:#050505;color:#fff
+}
+button{background:linear-gradient(135deg,#b8902e,#f1cf6a);color:#000;font-weight:700;border:none}
+.small{color:var(--muted);font-size:.85rem}
+.list{margin-top:10px}
+.item{display:flex;justify-content:space-between;padding:8px;border-bottom:1px dashed #222}
+.progress{height:10px;background:#111;border-radius:10px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(135deg,#b8902e,#f1cf6a);width:0}
+.footer{position:sticky;bottom:0;background:#000;padding:12px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>⏰ Registro de Predicación</h1>
+    <label>Tu nombre</label>
+    <input id="nombre" placeholder="Escribe tu nombre">
+    <label>Fecha</label>
+    <input id="fecha" type="date">
+    <label>Horas</label>
+    <input id="horas" type="number" step="0.25" min="0">
+    <label>Cursos bíblicos</label>
+    <input id="cursos" type="number" min="0">
+    <label>Notas</label>
+    <textarea id="notas" rows="3"></textarea>
+    <button onclick="agregar()">Guardar registro</button>
+  </div>
+
+  <div class="card">
+    <h1>📊 Progreso mensual</h1>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <p class="small">Objetivo: 50 horas</p>
+    <div id="lista" class="list"></div>
+  </div>
+
+  <div class="card">
+    <h1>📤 Enviar reporte</h1>
+    <label>Mes del reporte</label>
+    <input type="month" id="mesReporte">
+    <button onclick="enviar()">Enviar por WhatsApp</button>
+  </div>
+</div>
+
+<script>
+const OBJETIVO = 50;
+
+function load(){
+  const n = localStorage.getItem("nombre");
+  if(n) nombre.value = n;
+  const hoy = new Date().toISOString().slice(0,7);
+  mesReporte.value = hoy;
+  render();
+}
+document.addEventListener("DOMContentLoaded", load);
+nombre.oninput = ()=> localStorage.setItem("nombre", nombre.value.trim());
+
+function getRegs(){
+  return JSON.parse(localStorage.getItem("registros")||"[]");
+}
+function setRegs(r){
+  localStorage.setItem("registros", JSON.stringify(r));
+}
+function agregar(){
+  const r = {
+    fecha: fecha.value,
+    horas: parseFloat(horas.value||0),
+    cursos: parseInt(cursos.value||0),
+    notas: notas.value||""
+  };
+  const regs = getRegs();
+  regs.push(r); setRegs(regs);
+  horas.value=""; cursos.value=""; notas.value="";
+  render();
+}
+function render(){
+  const regs = getRegs();
+  let total = 0;
+  lista.innerHTML = "";
+  regs.forEach(r=>{
+    total += r.horas;
+    const d = document.createElement("div");
+    d.className="item";
+    d.innerHTML = `<span>${r.fecha||""}</span><strong>${r.horas} h</strong>`;
+    lista.appendChild(d);
+  });
+  bar.style.width = Math.min(100,(total/OBJETIVO)*100)+"%";
+}
+function enviar(){
+  const regs = getRegs();
+  if(!regs.length){ alert("No hay registros"); return; }
+  let totalH=0, totalC=0, notas="";
+  regs.forEach(r=>{ totalH+=r.horas; totalC+=r.cursos; if(r.notas) notas+= "- "+r.notas+"\n";});
+  const mes = mesReporte.value ? new Date(mesReporte.value+"-01").toLocaleDateString("es-MX",{month:"long",year:"numeric"}) : "";
+  const nombreUser = localStorage.getItem("nombre")||"Publicador";
+  const msg = `⏰✨ *Reporte de Predicación* ✨⏰\n\n👤 *Nombre:* ${nombreUser}\n📅 *Mes:* ${mes}\n⏳ *Horas:* ${totalH}\n📖 *Cursos:* ${totalC}\n📝 *Notas:*\n${notas||"Sin notas"}\n\n🙏 Gracias por tu esfuerzo`;
+  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+  // limpiar registros pero conservar nombre
+  localStorage.removeItem("registros");
+  render();
+}
+</script>
+</body>
+</html>
